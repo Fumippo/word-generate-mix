@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文章進化シミュレーター</title>
+
+<style>
+  :root {
+    --bg: #111318;
+    --panel: #1a1e26;
+    --panel2: #222834;
+    --text: #eef2f7;
+    --muted: #9da8b7;
+    --accent: #7dd3fc;
+    --danger: #fb7185;
+    --good: #86efac;
+    --border: #343c49;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    font-family:
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      sans-serif;
+    background: linear-gradient(180deg, #0d0f14, var(--bg));
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  .wrap {
+    width: min(1120px, calc(100% - 24px));
+    margin: 0 auto;
+    padding: 24px 0 48px;
+  }
+
+  h1 {
+    margin: 0 0 6px;
+    font-size: clamp(26px, 4vw, 42px);
+  }
+
+  .lead {
+    margin: 0 0 24px;
+    color: var(--muted);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .card {
+    background: rgba(26, 30, 38, 0.96);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.22);
+  }
+
+  .full {
+    grid-column: 1 / -1;
+  }
+
+  h2 {
+    font-size: 18px;
+    margin: 0 0 12px;
+  }
+
+  textarea,
+  input,
+  select,
+  button {
+    font: inherit;
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 92px;
+    resize: vertical;
+    background: #10141b;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    outline: none;
+  }
+
+  textarea:focus,
+  input:focus,
+  select:focus {
+    border-color: var(--accent);
+  }
+
+  .row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  button {
+    border: 0;
+    border-radius: 11px;
+    padding: 10px 14px;
+    cursor: pointer;
+    background: var(--accent);
+    color: #071018;
+    font-weight: 700;
+  }
+
+  button.secondary {
+    background: #303847;
+    color: var(--text);
+  }
+
+  button.danger {
+    background: var(--danger);
+    color: #21060b;
+  }
+
+  button.good {
+    background: var(--good);
+    color: #08210f;
+  }
+
+  button:hover {
+    filter: brightness(1.08);
+  }
+
+  .list {
+    display: grid;
+    gap: 8px;
+    max-height: 340px;
+    overflow: auto;
+  }
+
+  .item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 10px 12px;
+  }
+
+  .item .text {
+    word-break: break-word;
+    line-height: 1.6;
+  }
+
+  .mini {
+    padding: 6px 9px;
+    border-radius: 8px;
+    font-size: 12px;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  .stat {
+    background: #11161e;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+  }
+
+  .stat b {
+    display: block;
+    font-size: 22px;
+    margin-top: 4px;
+  }
+
+  label {
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  input[type="range"] {
+    width: 220px;
+  }
+
+  input[type="number"],
+  select {
+    background: #10141b;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 10px;
+  }
+
+  .output {
+    background: #0f141b;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+    min-height: 120px;
+  }
+
+  .output .main {
+    font-size: clamp(20px, 3vw, 31px);
+    line-height: 1.65;
+    word-break: break-word;
+  }
+
+  .meta {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .mutation-tags {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+
+  .tag {
+    font-size: 12px;
+    border: 1px solid var(--border);
+    background: #202735;
+    border-radius: 999px;
+    padding: 4px 8px;
+  }
+
+  .history-entry {
+    background: #151b24;
+    border-left: 4px solid var(--accent);
+    padding: 10px 12px;
+    border-radius: 8px;
+    line-height: 1.55;
+    cursor: pointer;
+  }
+
+  .history-entry small {
+    color: var(--muted);
+    display: block;
+    margin-top: 4px;
+  }
+
+  .hint {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 760px) {
+    .grid {
+      grid-template-columns: 1fr;
+    }
+
+    .full {
+      grid-column: auto;
+    }
+
+    .stats {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+</style>
+</head>
+
+<body>
+<div class="wrap">
+
+  <h1>文章進化シミュレーター</h1>
+
+  <p class="lead">
+    覚えさせた文章を交叉・突然変異させ、
+    世代を重ねるほど怪文書へ進化させます。
+  </p>
+
+  <div class="grid">
+
+    <section class="card">
+      <h2>1. 文章を学習させる</h2>
+
+      <textarea
+        id="learnInput"
+        placeholder="1行につき1文
+例：
+りんごを食べた
+あなたは変な人"
+      ></textarea>
+
+      <div class="row" style="margin-top: 10px;">
+        <button id="learnBtn">学習する</button>
+        <button id="seedBtn" class="secondary">例文を入れる</button>
+        <button id="clearBtn" class="danger">全消去</button>
+      </div>
+
+      <p class="hint">
+        句読点や改行で分割されます。
+        最低2文あると交叉が動きます。
+        1文だけでも自家交配という地獄は可能です。
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>2. 進化設定</h2>
+
+      <div class="row">
+        <label>
+          突然変異率
+          <input
+            id="mutationRate"
+            type="range"
+            min="0"
+            max="100"
+            value="28"
+          >
+        </label>
+
+        <b id="mutationRateValue">28%</b>
+      </div>
+
+      <div class="row" style="margin-top: 14px;">
+        <label>
+          一度に作る個体数
+          <input
+            id="populationSize"
+            type="number"
+            min="1"
+            max="50"
+            value="8"
+          >
+        </label>
+
+        <label>
+          交叉方式
+          <select id="crossoverMode">
+            <option value="mixed">混合</option>
+            <option value="half">前半＋後半</option>
+            <option value="chunk">文節交換</option>
+            <option value="template">型だけ流用</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="row" style="margin-top: 14px;">
+        <label>
+          <input
+            id="inheritGenerated"
+            type="checkbox"
+            checked
+          >
+          生成文も次世代へ遺伝させる
+        </label>
+      </div>
+
+      <div class="row" style="margin-top: 16px;">
+        <button id="generateBtn" class="good">
+          1世代進める
+        </button>
+
+        <button id="singleBtn">
+          1文だけ生成
+        </button>
+
+        <button id="resetGenerationBtn" class="secondary">
+          世代だけリセット
+        </button>
+      </div>
+    </section>
+
+    <section class="card full">
+      <h2>状態</h2>
+
+      <div class="stats">
+        <div class="stat">
+          学習文数
+          <b id="sentenceCount">0</b>
+        </div>
+
+        <div class="stat">
+          語彙数
+          <b id="tokenCount">0</b>
+        </div>
+
+        <div class="stat">
+          現在世代
+          <b id="generationCount">0</b>
+        </div>
+
+        <div class="stat">
+          生成総数
+          <b id="generatedCount">0</b>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>学習済み文章</h2>
+      <div id="sentenceList" class="list"></div>
+    </section>
+
+    <section class="card">
+      <h2>最新個体</h2>
+
+      <div class="output">
+        <div id="latestOutput" class="main">
+          まだ何も生まれていません。
+        </div>
+
+        <div id="latestMeta" class="meta"></div>
+
+        <div
+          id="latestTags"
+          class="mutation-tags"
+        ></div>
+      </div>
+    </section>
+
+    <section class="card full">
+      <h2>進化履歴</h2>
+      <div id="history" class="list"></div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const STORAGE_KEY = "sentenceEvolutionSimulator_v1";
+
+  const state = {
+    sentences: [],
+    generated: [],
+    generation: 0,
+    totalGenerated: 0
+  };
+
+  const getElement = id => document.getElementById(id);
+
+  const elements = {
+    learnInput: getElement("learnInput"),
+    learnBtn: getElement("learnBtn"),
+    seedBtn: getElement("seedBtn"),
+    clearBtn: getElement("clearBtn"),
+    mutationRate: getElement("mutationRate"),
+    mutationRateValue: getElement("mutationRateValue"),
+    populationSize: getElement("populationSize"),
+    crossoverMode: getElement("crossoverMode"),
+    inheritGenerated: getElement("inheritGenerated"),
+    generateBtn: getElement("generateBtn"),
+    singleBtn: getElement("singleBtn"),
+    resetGenerationBtn: getElement("resetGenerationBtn"),
+    sentenceCount: getElement("sentenceCount"),
+    tokenCount: getElement("tokenCount"),
+    generationCount: getElement("generationCount"),
+    generatedCount: getElement("generatedCount"),
+    sentenceList: getElement("sentenceList"),
+    latestOutput: getElement("latestOutput"),
+    latestMeta: getElement("latestMeta"),
+    latestTags: getElement("latestTags"),
+    history: getElement("history")
+  };
+
+  const particles = [
+    "から",
+    "まで",
+    "より",
+    "だけ",
+    "しか",
+    "は",
+    "が",
+    "を",
+    "に",
+    "へ",
+    "と",
+    "で",
+    "の",
+    "も",
+    "や",
+    "か",
+    "ね",
+    "よ",
+    "ぞ",
+    "な"
+  ];
+
+  const endings = [
+    "。",
+    "！",
+    "？",
+    "です。",
+    "だった。",
+    "らしい。",
+    "かもしれない。",
+    "ですね。",
+    "なのだ。",
+    "になった。",
+    "している。",
+    "ではない。"
+  ];
+
+  const prefixes = [
+    "突然",
+    "なぜか",
+    "とても",
+    "かなり",
+    "変な",
+    "謎の",
+    "例の",
+    "猛烈な",
+    "静かな"
+  ];
+
+  const connectors = [
+    "そして",
+    "しかし",
+    "つまり",
+    "なのに",
+    "だから",
+    "ところが",
+    "その結果"
+  ];
+
+  function saveState() {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(state)
+    );
+  }
+
+  function loadState() {
+    try {
+      const loaded = JSON.parse(
+        localStorage.getItem(STORAGE_KEY)
+      );
+
+      if (
+        loaded &&
+        Array.isArray(loaded.sentences)
+      ) {
+        Object.assign(state, loaded);
+      }
+    } catch (error) {
+      console.error("保存データの読み込みに失敗しました。", error);
+    }
+  }
+
+  function randomItem(array) {
+    return array[
+      Math.floor(Math.random() * array.length)
+    ];
+  }
+
+  function chance(probability) {
+    return Math.random() < probability;
+  }
+
+  function unique(array) {
+    return [
+      ...new Set(
+        array.filter(Boolean)
+      )
+    ];
+  }
+
+  function splitInput(text) {
+    return unique(
+      text
+        .split(/\n|(?<=[。！？!?])/)
+        .map(sentence => sentence.trim())
+        .filter(sentence => sentence.length > 0)
+    );
+  }
+
+  function tokenize(text) {
+    const normalized = text
+      .replace(/[「」『』（）()【】\[\]]/g, "")
+      .replace(/[、。！？!?]/g, " ")
+      .trim();
+
+    if (!normalized) {
+      return [];
+    }
+
+    const sortedParticles = [
+      ...particles
+    ].sort(
+      (a, b) => b.length - a.length
+    );
+
+    const particlePattern = new RegExp(
+      `(${sortedParticles.join("|")})`,
+      "g"
+    );
+
+    const roughTokens = normalized
+      .replace(particlePattern, " $1 ")
+      .split(/\s+/)
+      .filter(Boolean);
+
+    const refinedTokens = [];
+
+    for (const token of roughTokens) {
+      if (
+        token.length <= 5 ||
+        particles.includes(token)
+      ) {
+        refinedTokens.push(token);
+        continue;
+      }
+
+      const verbMatch = token.match(
+        /^(.+?)(食べた|食べる|見た|見る|行った|行く|来た|来る|した|する|だった|です|いる|ある)$/
+      );
+
+      if (verbMatch) {
+        if (verbMatch[1]) {
+          refinedTokens.push(verbMatch[1]);
+        }
+
+        refinedTokens.push(verbMatch[2]);
+      } else {
+        const midpoint = Math.ceil(
+          token.length / 2
+        );
+
+        refinedTokens.push(
+          token.slice(0, midpoint),
+          token.slice(midpoint)
+        );
+      }
+    }
+
+    return refinedTokens.filter(Boolean);
+  }
+
+  function getVocabulary() {
+    return unique(
+      state.sentences.flatMap(tokenize)
+    );
+  }
+
+  function chooseParents() {
+    const pool = state.sentences.length
+      ? state.sentences
+      : ["何も覚えていない"];
+
+    if (pool.length === 1) {
+      return [pool[0], pool[0]];
+    }
+
+    const parentA = randomItem(pool);
+
+    let parentB = randomItem(pool);
+    let attempts = 0;
+
+    while (
+      parentB === parentA &&
+      attempts < 10
+    ) {
+      parentB = randomItem(pool);
+      attempts++;
+    }
+
+    return [parentA, parentB];
+  }
+
+  function crossover(
+    parentA,
+    parentB,
+    mode
+  ) {
+    const tokensA = tokenize(parentA);
+    const tokensB = tokenize(parentB);
+
+    if (!tokensA.length) {
+      return [...tokensB];
+    }
+
+    if (!tokensB.length) {
+      return [...tokensA];
+    }
+
+    const selectedMode =
+      mode === "mixed"
+        ? randomItem([
+            "half",
+            "chunk",
+            "template"
+          ])
+        : mode;
+
+    if (selectedMode === "half") {
+      const cutA = Math.max(
+        1,
+        Math.floor(tokensA.length / 2)
+      );
+
+      const cutB = Math.max(
+        1,
+        Math.floor(tokensB.length / 2)
+      );
+
+      return [
+        ...tokensA.slice(0, cutA),
+        ...tokensB.slice(cutB)
+      ];
+    }
+
+    if (selectedMode === "chunk") {
+      const startA = Math.floor(
+        Math.random() * tokensA.length
+      );
+
+      const endA = Math.min(
+        tokensA.length,
+        startA +
+          1 +
+          Math.floor(Math.random() * 2)
+      );
+
+      const startB = Math.floor(
+        Math.random() * tokensB.length
+      );
+
+      const endB = Math.min(
+        tokensB.length,
+        startB +
+          1 +
+          Math.floor(Math.random() * 2)
+      );
+
+      return [
+        ...tokensA.slice(0, startA),
+        ...tokensB.slice(startB, endB),
+        ...tokensA.slice(endA)
+      ];
+    }
+
+    const useAAsBase = chance(0.5);
+
+    const base = useAAsBase
+      ? [...tokensA]
+      : [...tokensB];
+
+    const donor = useAAsBase
+      ? tokensB
+      : tokensA;
+
+    const donorVocabulary = donor.filter(
+      token => !particles.includes(token)
+    );
+
+    return base.map(token => {
+      if (particles.includes(token)) {
+        return token;
+      }
+
+      if (
+        chance(0.45) &&
+        donorVocabulary.length
+      ) {
+        return randomItem(donorVocabulary);
+      }
+
+      return token;
+    });
+  }
+
+  function mutate(
+    tokens,
+    ratePercent
+  ) {
+    const rate = ratePercent / 100;
+    const vocabulary = getVocabulary();
+
+    const mutations = [];
+    let result = [...tokens];
+
+    if (!result.length) {
+      result = [
+        randomItem(vocabulary) || "何か"
+      ];
+    }
+
+    /*
+      単語置換
+    */
+    if (
+      chance(rate) &&
+      vocabulary.length
+    ) {
+      const index = Math.floor(
+        Math.random() * result.length
+      );
+
+      const oldToken = result[index];
+      const newToken = randomItem(vocabulary);
+
+      result[index] = newToken;
+
+      mutations.push(
+        `置換:${oldToken}→${newToken}`
+      );
+    }
+
+    /*
+      単語挿入
+    */
+    if (chance(rate * 0.9)) {
+      const index = Math.floor(
+        Math.random() * (result.length + 1)
+      );
+
+      const inserted =
+        chance(0.35)
+          ? randomItem(prefixes)
+          : (
+              randomItem(vocabulary) ||
+              randomItem(connectors)
+            );
+
+      result.splice(
+        index,
+        0,
+        inserted
+      );
+
+      mutations.push(
+        `挿入:${inserted}`
+      );
+    }
+
+    /*
+      単語欠失
+    */
+    if (
+      chance(rate * 0.65) &&
+      result.length > 2
+    ) {
+      const index = Math.floor(
+        Math.random() * result.length
+      );
+
+      const removed = result.splice(
+        index,
+        1
+      )[0];
+
+      mutations.push(
+        `欠失:${removed}`
+      );
+    }
+
+    /*
+      単語重複
+    */
+    if (
+      chance(rate * 0.5) &&
+      result.length
+    ) {
+      const index = Math.floor(
+        Math.random() * result.length
+      );
+
+      const duplicated = result[index];
+
+      result.splice(
+        index,
+        0,
+        duplicated
+      );
+
+      mutations.push(
+        `重複:${duplicated}`
+      );
+    }
+
+    /*
+      順番交換
+    */
+    if (
+      chance(rate * 0.45) &&
+      result.length > 2
+    ) {
+      const indexA = Math.floor(
+        Math.random() * result.length
+      );
+
+      let indexB = Math.floor(
+        Math.random() * result.length
+      );
+
+      if (indexA === indexB) {
+        indexB = (
+          indexB + 1
+        ) % result.length;
+      }
+
+      [
+        result[indexA],
+        result[indexB]
+      ] = [
+        result[indexB],
+        result[indexA]
+      ];
+
+      mutations.push("順序交換");
+    }
+
+    /*
+      助詞変異
+    */
+    if (chance(rate * 0.7)) {
+      const particleIndexes = result
+        .map((token, index) => {
+          return particles.includes(token)
+            ? index
+            : -1;
+        })
+        .filter(index => index >= 0);
+
+      if (particleIndexes.length) {
+        const index = randomItem(
+          particleIndexes
+        );
+
+        const oldParticle = result[index];
+        const newParticle = randomItem(
+          particles
+        );
+
+        result[index] = newParticle;
+
+        mutations.push(
+          `助詞変異:${oldParticle}→${newParticle}`
+        );
+      } else if (result.length >= 2) {
+        const index =
+          1 +
+          Math.floor(
+            Math.random() *
+            (result.length - 1)
+          );
+
+        const particle = randomItem(
+          particles
+        );
+
+        result.splice(
+          index,
+          0,
+          particle
+        );
+
+        mutations.push(
+          `助詞挿入:${particle}`
+        );
+      }
+    }
+
+    /*
+      低確率の文字変異
+    */
+    if (chance(rate * 0.22)) {
+      const candidateIndexes = result
+        .map((token, index) => {
+          if (
+            !particles.includes(token) &&
+            token.length >= 2
+          ) {
+            return index;
+          }
+
+          return -1;
+        })
+        .filter(index => index >= 0);
+
+      if (candidateIndexes.length) {
+        const index = randomItem(
+          candidateIndexes
+        );
+
+        const characters = [
+          ...result[index]
+        ];
+
+        const position = Math.floor(
+          Math.random() *
+          characters.length
+        );
+
+        const oldCharacter =
+          characters[position];
+
+        if (
+          chance(0.5) &&
+          characters.length > 1
+        ) {
+          characters.splice(
+            position,
+            1
+          );
+        } else {
+          const kana =
+            "あいうえお" +
+            "かきくけこ" +
+            "さしすせそ" +
+            "たちつてと" +
+            "なにぬねの";
+
+          characters[position] =
+            randomItem([...kana]);
+        }
+
+        result[index] =
+          characters.join("") ||
+          oldCharacter;
+
+        mutations.push(
+          `文字変異:${oldCharacter}`
+        );
+      }
+    }
+
+    /*
+      接続詞を先頭へ感染
+    */
+    if (chance(rate * 0.35)) {
+      const connector = randomItem(
+        connectors
+      );
+
+      result.unshift(connector);
+
+      mutations.push(
+        `接続詞感染:${connector}`
+      );
+    }
+
+    return {
+      tokens: result.filter(Boolean),
+      mutations
+    };
+  }
+
+  function assemble(
+    tokens,
+    ratePercent
+  ) {
+    let text = tokens.join("");
+
+    text = text
+      .replace(
+        /([はがをにへとでのもやか])\1+/g,
+        "$1"
+      )
+      .replace(/\s+/g, "")
+      .trim();
+
+    if (!text) {
+      text = "何も生まれなかった";
+    }
+
+    const rate = ratePercent / 100;
+
+    if (
+      chance(
+        0.45 +
+        rate * 0.4
+      )
+    ) {
+      text = text.replace(
+        /[。！？!?]+$/g,
+        ""
+      );
+
+      text += randomItem(endings);
+    } else if (
+      !/[。！？!?]$/.test(text)
+    ) {
+      text += "。";
+    }
+
+    return text;
+  }
+
+  function createIndividual() {
+    const [
+      parentA,
+      parentB
+    ] = chooseParents();
+
+    const mutationRate = Number(
+      elements.mutationRate.value
+    );
+
+    const baseTokens = crossover(
+      parentA,
+      parentB,
+      elements.crossoverMode.value
+    );
+
+    const mutationResult = mutate(
+      baseTokens,
+      mutationRate
+    );
+
+    const text = assemble(
+      mutationResult.tokens,
+      mutationRate
+    );
+
+    return {
+      text,
+      generation: state.generation,
+      parents: [
+        parentA,
+        parentB
+      ],
+      mutations:
+        mutationResult.mutations,
+      createdAt:
+        new Date().toLocaleString("ja-JP")
+    };
+  }
+
+  function addLearnedSentences(
+    newSentences
+  ) {
+    state.sentences = unique([
+      ...state.sentences,
+      ...newSentences
+    ]);
+
+    saveState();
+    render();
+  }
+
+  function generatePopulation(
+    count,
+    advanceGeneration
+  ) {
+    if (
+      state.sentences.length === 0
+    ) {
+      alert(
+        "先に文章を1つ以上学習させてください。無から怪文書は生えません。"
+      );
+
+      return;
+    }
+
+    if (advanceGeneration) {
+      state.generation++;
+    }
+
+    const individuals = [];
+
+    for (
+      let i = 0;
+      i < count;
+      i++
+    ) {
+      individuals.push(
+        createIndividual()
+      );
+    }
+
+    state.generated.unshift(
+      ...individuals
+    );
+
+    /*
+      履歴は最大200個
+    */
+    state.generated =
+      state.generated.slice(0, 200);
+
+    state.totalGenerated +=
+      individuals.length;
+
+    /*
+      生成文を学習文へ戻す
+    */
+    if (
+      elements.inheritGenerated.checked
+    ) {
+      state.sentences = unique([
+        ...state.sentences,
+        ...individuals.map(
+          individual => individual.text
+        )
+      ]);
+
+      /*
+        学習文は最大500文
+      */
+      state.sentences =
+        state.sentences.slice(-500);
+    }
+
+    saveState();
+
+    showLatest(
+      individuals[0]
+    );
+
+    render();
+  }
+
+  function showLatest(individual) {
+    if (!individual) {
+      return;
+    }
+
+    elements.latestOutput.textContent =
+      individual.text;
+
+    elements.latestMeta.textContent =
+      `第${individual.generation}世代 / ` +
+      `親: 「${individual.parents[0]}」 × ` +
+      `「${individual.parents[1]}」`;
+
+    elements.latestTags.innerHTML = "";
+
+    const tags =
+      individual.mutations.length
+        ? individual.mutations
+        : ["突然変異なし"];
+
+    for (const tagText of tags) {
+      const tag = document.createElement(
+        "span"
+      );
+
+      tag.className = "tag";
+      tag.textContent = tagText;
+
+      elements.latestTags.appendChild(tag);
+    }
+  }
+
+  function render() {
+    const vocabulary = getVocabulary();
+
+    elements.sentenceCount.textContent =
+      state.sentences.length;
+
+    elements.tokenCount.textContent =
+      vocabulary.length;
+
+    elements.generationCount.textContent =
+      state.generation;
+
+    elements.generatedCount.textContent =
+      state.totalGenerated;
+
+    renderSentenceList();
+    renderHistory();
+  }
+
+  function renderSentenceList() {
+    elements.sentenceList.innerHTML = "";
+
+    if (!state.sentences.length) {
+      elements.sentenceList.innerHTML =
+        '<div class="hint">' +
+        "まだ学習していません。" +
+        "</div>";
+
+      return;
+    }
+
+    const displayedSentences = [
+      ...state.sentences
+    ]
+      .reverse()
+      .slice(0, 100);
+
+    for (
+      const sentence of displayedSentences
+    ) {
+      const item = document.createElement(
+        "div"
+      );
+
+      item.className = "item";
+
+      const text = document.createElement(
+        "div"
+      );
+
+      text.className = "text";
+      text.textContent = sentence;
+
+      const removeButton =
+        document.createElement("button");
+
+      removeButton.className =
+        "mini danger";
+
+      removeButton.textContent =
+        "削除";
+
+      removeButton.addEventListener(
+        "click",
+        () => {
+          state.sentences =
+            state.sentences.filter(
+              currentSentence =>
+                currentSentence !== sentence
+            );
+
+          saveState();
+          render();
+        }
+      );
+
+      item.append(
+        text,
+        removeButton
+      );
+
+      elements.sentenceList.appendChild(
+        item
+      );
+    }
+  }
+
+  function renderHistory() {
+    elements.history.innerHTML = "";
+
+    if (!state.generated.length) {
+      elements.history.innerHTML =
+        '<div class="hint">' +
+        "進化履歴はまだありません。" +
+        "</div>";
+
+      return;
+    }
+
+    const displayedHistory =
+      state.generated.slice(0, 100);
+
+    for (
+      const individual of displayedHistory
+    ) {
+      const entry = document.createElement(
+        "div"
+      );
+
+      entry.className =
+        "history-entry";
+
+      entry.textContent =
+        individual.text;
+
+      const details =
+        document.createElement("small");
+
+      details.textContent =
+        `第${individual.generation}世代 / ` +
+        (
+          individual.mutations.join("・") ||
+          "突然変異なし"
+        );
+
+      entry.appendChild(details);
+
+      entry.addEventListener(
+        "click",
+        () => {
+          showLatest(individual);
+        }
+      );
+
+      elements.history.appendChild(entry);
+    }
+  }
+
+  elements.mutationRate.addEventListener(
+    "input",
+    () => {
+      elements.mutationRateValue.textContent =
+        `${elements.mutationRate.value}%`;
+    }
+  );
+
+  elements.learnBtn.addEventListener(
+    "click",
+    () => {
+      const sentences = splitInput(
+        elements.learnInput.value
+      );
+
+      if (!sentences.length) {
+        return;
+      }
+
+      addLearnedSentences(sentences);
+
+      elements.learnInput.value = "";
+    }
+  );
+
+  elements.seedBtn.addEventListener(
+    "click",
+    () => {
+      elements.learnInput.value = [
+        "りんごを食べた",
+        "あなたは変な人",
+        "今日は学校へ行った",
+        "猫が静かに眠っている",
+        "世界は突然壊れた",
+        "私はカレーが好きです"
+      ].join("\n");
+    }
+  );
+
+  elements.clearBtn.addEventListener(
+    "click",
+    () => {
+      const confirmed = confirm(
+        "学習文・履歴・世代をすべて消しますか？"
+      );
+
+      if (!confirmed) {
+        return;
+      }
+
+      state.sentences = [];
+      state.generated = [];
+      state.generation = 0;
+      state.totalGenerated = 0;
+
+      saveState();
+
+      elements.latestOutput.textContent =
+        "まだ何も生まれていません。";
+
+      elements.latestMeta.textContent = "";
+      elements.latestTags.innerHTML = "";
+
+      render();
+    }
+  );
+
+  elements.generateBtn.addEventListener(
+    "click",
+    () => {
+      const requestedCount = Number(
+        elements.populationSize.value
+      );
+
+      const count = Math.max(
+        1,
+        Math.min(
+          50,
+          requestedCount || 1
+        )
+      );
+
+      generatePopulation(
+        count,
+        true
+      );
+    }
+  );
+
+  elements.singleBtn.addEventListener(
+    "click",
+    () => {
+      generatePopulation(
+        1,
+        false
+      );
+    }
+  );
+
+  elements.resetGenerationBtn.addEventListener(
+    "click",
+    () => {
+      state.generation = 0;
+
+      saveState();
+      render();
+    }
+  );
+
+  loadState();
+  render();
+
+  if (state.generated.length) {
+    showLatest(
+      state.generated[0]
+    );
+  }
+})();
+</script>
+</body>
+</html>
